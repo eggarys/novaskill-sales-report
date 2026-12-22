@@ -37,3 +37,11 @@ test('index.html includes all 4 required interactive controls', () => {
   assert.ok(html.includes('data-open-recommendation'));
   assert.ok(html.includes('Показать рекомендацию'));
 });
+
+test('final review fix: app.js uses dativeLabel, preserves SVG keyboard focus, and traps modal focus with inert', () => {
+  assert.ok(appJs.includes('snap.dativeLabel'), 'peak multiples must use Russian dativeLabel');
+  assert.ok(appJs.includes('restoreFocus'), 'keyboard period selection must preserve focus on trend group');
+  assert.ok(appJs.includes('.inert = true') && appJs.includes('.inert = false'), 'modal must toggle inert on background page shell');
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  assert.ok(!css.includes('.trend-group:focus-visible {\n  outline: none;'), 'trend-group must keep a visible focus ring');
+});

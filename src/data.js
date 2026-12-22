@@ -2,6 +2,7 @@ export const PERIODS = Object.freeze([
   Object.freeze({
     id: 'june',
     label: 'Июнь',
+    dativeLabel: 'июню',
     shortLabel: 'Июн',
     warmPerDay: 92,
     hotPerDay: 9,
@@ -9,6 +10,7 @@ export const PERIODS = Object.freeze([
   Object.freeze({
     id: 'july',
     label: 'Июль',
+    dativeLabel: 'июлю',
     shortLabel: 'Июл',
     warmPerDay: 127,
     hotPerDay: 14,
@@ -16,6 +18,7 @@ export const PERIODS = Object.freeze([
   Object.freeze({
     id: 'august',
     label: 'Август',
+    dativeLabel: 'августу',
     shortLabel: 'Авг',
     warmPerDay: 176,
     hotPerDay: 18,

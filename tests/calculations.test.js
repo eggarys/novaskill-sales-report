@@ -112,3 +112,19 @@ test('review focus: clamps out-of-range/decimal/NaN shift inputs and rejects unk
   assert.throws(() => getPeriodSnapshot('september'), RangeError);
   assert.throws(() => getFunnelMetrics('cold', 'august'), RangeError);
 });
+
+test('final review fix: exposes Russian dativeLabel on period snapshots', () => {
+  assert.equal(getPeriodSnapshot('june').dativeLabel, 'июню');
+  assert.equal(getPeriodSnapshot('july').dativeLabel, 'июлю');
+  assert.equal(getPeriodSnapshot('august').dativeLabel, 'августу');
+});
+
+test('final review fix: prototype keys cannot bypass schedule fallback or funnel RangeError', () => {
+  const protoScenario = getShiftScenario(7, 'toString');
+  assert.equal(protoScenario.scheduleId, '5/2');
+  assert.equal(protoScenario.scenarioBaseRoster, 10);
+  assert.equal(protoScenario.scenarioReserveRoster, 12);
+
+  assert.throws(() => getFunnelMetrics('toString', 'august'), RangeError);
+  assert.throws(() => getFunnelMetrics('constructor', 'august'), RangeError);
+});

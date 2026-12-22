@@ -14,13 +14,13 @@ export function renderTrendChartSvg(activePeriodId) {
   const height = 264;
   const padLeft = 46;
   const padRight = 46;
-  const padTop = 34;
+  const padTop = 36;
   const padBottom = 48;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
   const warmMax = 200;
-  const hotMax = 24;
+  const hotMax = 28;
   const colWidth = plotW / PERIODS.length;
   const barW = 72;
 
@@ -61,10 +61,10 @@ export function renderTrendChartSvg(activePeriodId) {
       <g class="trend-group" data-period="${p.id}" data-active="${isActive ? 'true' : 'false'}" role="button" tabindex="0" aria-label="${p.label}: ${p.warmPerDay} тёплых контактов, ${p.hotPerDay} горячих заявок в день">
         <rect x="${(cx - colWidth / 2 + 8).toFixed(1)}" y="${padTop - 16}" width="${(colWidth - 16).toFixed(1)}" height="${plotH + 54}" rx="12" fill="${isActive ? 'rgba(37, 99, 235, 0.05)' : 'transparent'}" stroke="${isActive ? 'rgba(37, 99, 235, 0.22)' : 'transparent'}" stroke-width="1" />
         <rect x="${barX.toFixed(1)}" y="${barY.toFixed(1)}" width="${barW}" height="${barH.toFixed(1)}" rx="8" fill="${barFill}" />
-        <text x="${cx.toFixed(1)}" y="${(barY - 9).toFixed(1)}" text-anchor="middle" fill="${warmTextFill}" font-size="14" font-weight="700">${p.warmPerDay}</text>
+        <text x="${cx.toFixed(1)}" y="${(barY - 10).toFixed(1)}" text-anchor="middle" fill="${warmTextFill}" font-size="14" font-weight="700">${p.warmPerDay}</text>
         <text x="${cx.toFixed(1)}" y="${(padTop + plotH + 22).toFixed(1)}" text-anchor="middle" fill="${isActive ? '#0F172A' : '#475569'}" font-size="13" font-weight="${isActive ? '700' : '500'}">${p.label}</text>
         <circle cx="${cx.toFixed(1)}" cy="${hotY.toFixed(1)}" r="${isActive ? '6.5' : '5'}" fill="#FFFFFF" stroke="${hotDotFill}" stroke-width="${isActive ? '3.5' : '2.5'}" />
-        <g transform="translate(${(cx + 12).toFixed(1)}, ${(hotY - 22).toFixed(1)})">
+        <g transform="translate(${(cx + 12).toFixed(1)}, ${(hotY - 11).toFixed(1)})">
           <rect x="0" y="0" width="44" height="22" rx="11" fill="${hotBadgeFill}" stroke="${hotBadgeStroke}" stroke-width="1" />
           <text x="22" y="15" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700">${p.hotPerDay}</text>
         </g>
@@ -72,14 +72,14 @@ export function renderTrendChartSvg(activePeriodId) {
     `;
   }).join('');
 
-  return `<svg class="chart-svg" role="img" aria-label="Динамика тёплых контактов и горячих заявок за июнь–август 2026" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg class="chart-svg" role="group" aria-label="Динамика тёплых контактов и горячих заявок за июнь–август 2026" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
     <title>Динамика обращений: июнь–август 2026</title>
     <desc>Тёплые контакты выросли с 92 до 176 в день (+91%), горячие заявки — с 9 до 18 в день (+100%).</desc>
     ${gridLines}
     <polyline points="${polylinePoints}" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
     ${groups}
-    <text x="${width - padRight + 8}" y="${padTop + 4}" text-anchor="start" fill="#B45309" font-size="10.5" font-weight="600">Горячие</text>
-    <text x="${padLeft}" y="16" text-anchor="start" fill="#1D4ED8" font-size="10.5" font-weight="600">Тёплые контакты / день</text>
+    <text x="${width - padRight}" y="16" text-anchor="end" fill="#B45309" font-size="11" font-weight="600">Горячие заявки / день</text>
+    <text x="${padLeft}" y="16" text-anchor="start" fill="#1D4ED8" font-size="11" font-weight="600">Тёплые контакты / день</text>
   </svg>`;
 }
 
@@ -88,7 +88,7 @@ export function renderEveningPeakSvg() {
   const width = 600;
   const height = 185;
   const padLeft = 24;
-  const padRight = 24;
+  const padRight = 18;
   const baselineY = 142;
   const maxBarH = 92;
   const trackW = width - padLeft - padRight;
@@ -116,9 +116,13 @@ export function renderEveningPeakSvg() {
   const tickMarkup = ticks
     .map((tick) => {
       const tx = toX(tick.hour);
+      const is2230 = tick.hour === 22.5;
+      const textX = is2230 ? tx - 6 : tx;
+      const anchor =
+        tick.hour === 0 ? 'start' : tick.hour === 24 || is2230 ? 'end' : 'middle';
       return `
         <line x1="${tx.toFixed(1)}" y1="${baselineY}" x2="${tx.toFixed(1)}" y2="${baselineY + 6}" stroke="${tick.accent ? '#D97706' : '#94A3B8'}" stroke-width="${tick.accent ? '2' : '1'}" />
-        <text x="${tx.toFixed(1)}" y="${baselineY + 22}" text-anchor="${tick.hour === 0 ? 'start' : tick.hour === 24 ? 'end' : 'middle'}" fill="${tick.accent ? '#B45309' : '#64748B'}" font-size="11" font-weight="${tick.accent ? '700' : '500'}">${tick.label}</text>
+        <text x="${textX.toFixed(1)}" y="${baselineY + 22}" text-anchor="${anchor}" fill="${tick.accent ? '#B45309' : '#64748B'}" font-size="11" font-weight="${tick.accent ? '700' : '500'}">${tick.label}</text>
       `;
     })
     .join('');

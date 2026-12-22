@@ -53,9 +53,9 @@ function renderPeriodSection() {
   document.getElementById('period-insight-body').textContent =
     `${snap.warmPerDay} тёплых контактов и ${snap.hotPerDay} горячих заявок в день. ${growthCopy} На 1 горячую заявку приходится ${formatRuNumber(snap.warmPerHot, 1)} тёплого контакта.`;
 
-  document.getElementById('peak-avg-mult').textContent = `×${formatRuNumber(snap.launchAvgWarmMultiple, 1)} к ${snap.label.toLowerCase()}`;
-  document.getElementById('peak-max-mult').textContent = `×${formatRuNumber(snap.launchPeakWarmMultiple, 1)} к ${snap.label.toLowerCase()}`;
-  document.getElementById('peak-hot-mult').textContent = `×${formatRuNumber(snap.launchPeakHotMultiple, 1)} к ${snap.label.toLowerCase()}`;
+  document.getElementById('peak-avg-mult').textContent = `×${formatRuNumber(snap.launchAvgWarmMultiple, 1)} к ${snap.dativeLabel}`;
+  document.getElementById('peak-max-mult').textContent = `×${formatRuNumber(snap.launchPeakWarmMultiple, 1)} к ${snap.dativeLabel}`;
+  document.getElementById('peak-hot-mult').textContent = `×${formatRuNumber(snap.launchPeakHotMultiple, 1)} к ${snap.dativeLabel}`;
 
   const trendContainer = document.getElementById('trend-chart');
   trendContainer.innerHTML = renderTrendChartSvg(state.periodId);
@@ -66,7 +66,7 @@ function renderPeriodSection() {
     group.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        selectPeriod(period);
+        selectPeriod(period, { restoreFocus: true });
       }
     });
   });
@@ -130,10 +130,16 @@ function renderStaffingSection() {
   setActiveButtons('[data-preset-managers]', 'data-preset-managers', sc.managersOnShift);
 }
 
-function selectPeriod(periodId) {
+function selectPeriod(periodId, { restoreFocus = false } = {}) {
   state.periodId = periodId;
   renderPeriodSection();
   renderFunnelSection();
+  if (restoreFocus) {
+    const activeGroup = document.querySelector(`.trend-group[data-period="${periodId}"]`);
+    if (activeGroup && typeof activeGroup.focus === 'function') {
+      activeGroup.focus();
+    }
+  }
 }
 
 function selectFunnel(funnelType) {
@@ -153,9 +159,13 @@ function setSchedule(scheduleId) {
 
 function openModal(triggerEl) {
   const modal = document.getElementById('recommendation-modal');
+  const shell = document.querySelector('.page-shell');
   state.modalOpen = true;
   state.lastModalTrigger = triggerEl || document.activeElement;
   modal.hidden = false;
+  if (shell) {
+    shell.inert = true;
+  }
   document.body.classList.add('modal-open');
   document.getElementById('modal-close-btn').focus();
 }
@@ -163,8 +173,12 @@ function openModal(triggerEl) {
 function closeModal() {
   if (!state.modalOpen) return;
   const modal = document.getElementById('recommendation-modal');
+  const shell = document.querySelector('.page-shell');
   state.modalOpen = false;
   modal.hidden = true;
+  if (shell) {
+    shell.inert = false;
+  }
   document.body.classList.remove('modal-open');
   if (state.lastModalTrigger && typeof state.lastModalTrigger.focus === 'function') {
     state.lastModalTrigger.focus();
@@ -213,8 +227,21 @@ function init() {
     }
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && state.modalOpen) {
+    if (!state.modalOpen) return;
+    if (event.key === 'Escape') {
       closeModal();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const first = document.getElementById('modal-close-btn');
+      const last = document.getElementById('modal-confirm-btn');
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
 

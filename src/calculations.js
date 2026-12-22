@@ -19,6 +19,7 @@ export function getPeriodSnapshot(periodId) {
   return {
     id: period.id,
     label: period.label,
+    dativeLabel: period.dativeLabel,
     shortLabel: period.shortLabel,
     warmPerDay: period.warmPerDay,
     hotPerDay: period.hotPerDay,
@@ -48,10 +49,10 @@ export function getTimingConcentration() {
 }
 
 export function getFunnelMetrics(funnelType, periodId) {
-  const funnel = FUNNELS[funnelType];
-  if (!funnel) {
+  if (!Object.hasOwn(FUNNELS, funnelType)) {
     throw new RangeError(`Unknown funnelType: ${funnelType}`);
   }
+  const funnel = FUNNELS[funnelType];
   const period = getPeriodSnapshot(periodId);
   const dailyEntry = funnelType === 'hot' ? period.hotPerDay : period.warmPerDay;
 
@@ -142,7 +143,9 @@ export function getShiftScenario(managersOnShift, scheduleId = '5/2') {
     ? Math.min(maxManagersOnShift, Math.max(minManagersOnShift, Math.round(numeric)))
     : defaultManagersOnShift;
 
-  const schedule = schedules[scheduleId] ?? schedules['5/2'];
+  const schedule = Object.hasOwn(schedules, scheduleId)
+    ? schedules[scheduleId]
+    : schedules['5/2'];
   const hoursPerManager = round1(dailyUsefulHours / normalizedManagers);
   const utilizationPct = Math.round((dailyUsefulHours / (normalizedManagers * usefulHoursPerShift)) * 100);
   const dailyCapacityHours = normalizedManagers * usefulHoursPerShift;
