@@ -9,6 +9,10 @@ import {
   renderEveningPeakSvg,
   renderFunnelBarsHtml,
 } from './charts.js';
+import {
+  initAntigravityHeroCanvas,
+  initSnowCanvas,
+} from './effects.js';
 
 const state = {
   periodId: 'august',
@@ -212,7 +216,6 @@ function closeModal() {
   }
 }
 
-/* Scroll-triggered lazy image loading with shimmer-to-crisp reveal */
 function loadLazyFrame(frame) {
   const img = frame.querySelector('img.lazy-art[data-src]');
   if (!img) return;
@@ -257,7 +260,6 @@ function initLazyImages() {
   frames.forEach((frame) => imageObserver.observe(frame));
 }
 
-/* Scroll-triggered section reveal choreography */
 function initScrollReveal() {
   const targets = [...document.querySelectorAll('.reveal')];
   if (!targets.length) return;
@@ -282,28 +284,18 @@ function initScrollReveal() {
   targets.forEach((el) => revealObserver.observe(el));
 }
 
-/* Subtle hero scroll parallax & sticky nav elevation */
-function initScrollEffects() {
+function initNavScrollState() {
   const nav = document.getElementById('studio-nav');
-  const heroWrap = document.getElementById('hero-parallax-wrap');
+  if (!nav) return;
   let ticking = false;
-
   const onScroll = () => {
     if (ticking) return;
     ticking = true;
     window.requestAnimationFrame(() => {
-      const y = window.scrollY || 0;
-      if (nav) {
-        nav.classList.toggle('is-scrolled', y > 18);
-      }
-      if (heroWrap && !prefersReducedMotion && y < 700) {
-        const shift = Math.min(26, y * 0.06);
-        heroWrap.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
-      }
+      nav.classList.toggle('is-scrolled', (window.scrollY || 0) > 18);
       ticking = false;
     });
   };
-
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 }
@@ -372,9 +364,19 @@ function init() {
   renderStaffingSection();
   state.hasInitialized = true;
 
+  initAntigravityHeroCanvas(
+    document.getElementById('antigravity-canvas'),
+    document.getElementById('hero-stage-card'),
+    { reducedMotion: prefersReducedMotion },
+  );
+  initSnowCanvas(
+    document.getElementById('snow-canvas'),
+    document.getElementById('snow-toggle-btn'),
+    { reducedMotion: prefersReducedMotion },
+  );
   initLazyImages();
   initScrollReveal();
-  initScrollEffects();
+  initNavScrollState();
 }
 
 init();

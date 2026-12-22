@@ -46,15 +46,18 @@ test('final review fix: app.js uses dativeLabel, preserves SVG keyboard focus, a
   assert.ok(!css.includes('.trend-group:focus-visible {\n  outline: none;'), 'trend-group must keep a visible focus ring');
 });
 
-test('editorial redesign: all local assets exist, lazy images wire IntersectionObserver, and reduced motion is supported', () => {
+test('editorial redesign: all local assets exist, lazy images wire IntersectionObserver, hero canvas & snow exist, and reduced motion is supported', () => {
   const assetRefs = [...html.matchAll(/(?:src|data-src)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
-  assert.ok(assetRefs.length >= 4, 'expected hero and lazy-loaded card assets');
+  assert.ok(assetRefs.length >= 3, 'expected 3 Nano Banana lazy-loaded card assets');
   for (const rel of new Set(assetRefs)) {
     const abs = path.join(root, rel.slice(2));
     assert.ok(fs.existsSync(abs), `referenced asset ${rel} must exist on disk`);
   }
   const lazyImages = [...html.matchAll(/class="lazy-art"[\s\S]*?loading="lazy"/g)];
-  assert.ok(lazyImages.length >= 3, 'expected at least 3 scroll lazy-loaded images');
+  assert.ok(lazyImages.length === 3, 'expected 3 scroll lazy-loaded Nano Banana illustrations');
+  assert.ok(html.includes('id="antigravity-canvas"'), 'expected Antigravity-inspired hero canvas');
+  assert.ok(html.includes('id="snow-canvas"') && html.includes('id="snow-toggle-btn"'), 'expected toggleable winter snow canvas');
+  assert.ok(html.includes('<h1 class="display-title">NovaSkill — собственный отдел продаж</h1>'), 'expected clean single-line hero headline');
   assert.ok(appJs.includes('IntersectionObserver'), 'app.js must use IntersectionObserver for scroll reveal & lazy loading');
   const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
   assert.ok(css.includes('prefers-reduced-motion: reduce'), 'styles.css must honor prefers-reduced-motion');
