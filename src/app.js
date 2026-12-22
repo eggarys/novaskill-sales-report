@@ -1,0 +1,227 @@
+import {
+  getPeriodSnapshot,
+  getFunnelMetrics,
+  getShiftScenario,
+} from './calculations.js';
+import {
+  formatRuNumber,
+  renderTrendChartSvg,
+  renderEveningPeakSvg,
+  renderFunnelBarsHtml,
+} from './charts.js';
+
+const state = {
+  periodId: 'august',
+  funnelType: 'hot',
+  managersOnShift: 7,
+  scheduleId: '5/2',
+  modalOpen: false,
+  lastModalTrigger: null,
+};
+
+function setActiveButtons(selector, attrName, activeValue) {
+  document.querySelectorAll(selector).forEach((btn) => {
+    const isActive = btn.getAttribute(attrName) === String(activeValue);
+    btn.classList.toggle('is-active', isActive);
+    if (btn.hasAttribute('aria-pressed')) {
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    }
+  });
+}
+
+function renderPeriodSection() {
+  const snap = getPeriodSnapshot(state.periodId);
+
+  document.getElementById('hero-active-period-pill').textContent = `Период: ${snap.label}`;
+  document.getElementById('kpi-warm-value').textContent = String(snap.warmPerDay);
+  document.getElementById('kpi-warm-delta').textContent =
+    snap.warmGrowthPct === 0 ? 'Базовый месяц' : `+${snap.warmGrowthPct}% к июню`;
+  document.getElementById('kpi-hot-value').textContent = String(snap.hotPerDay);
+  document.getElementById('kpi-hot-delta').textContent =
+    snap.hotGrowthPct === 0 ? 'Базовый месяц' : `+${snap.hotGrowthPct}% к июню`;
+  document.getElementById('kpi-hot-sub').textContent = `1 горячая на ${formatRuNumber(snap.warmPerHot, 1)} тёплых`;
+
+  const growthCopy =
+    snap.id === 'june'
+      ? 'Отправная точка наблюдения (июнь 2026).'
+      : `Рост к июню: +${snap.warmGrowthPct}% по тёплым и +${snap.hotGrowthPct}% по горячим заявкам.`;
+
+  document.getElementById('period-insight-title').textContent =
+    snap.id === 'august'
+      ? 'Август 2026: базовый ориентир для расчёта штата'
+      : `${snap.label} 2026: срез входящего потока`;
+  document.getElementById('period-insight-body').textContent =
+    `${snap.warmPerDay} тёплых контактов и ${snap.hotPerDay} горячих заявок в день. ${growthCopy} На 1 горячую заявку приходится ${formatRuNumber(snap.warmPerHot, 1)} тёплого контакта.`;
+
+  document.getElementById('peak-avg-mult').textContent = `×${formatRuNumber(snap.launchAvgWarmMultiple, 1)} к ${snap.label.toLowerCase()}`;
+  document.getElementById('peak-max-mult').textContent = `×${formatRuNumber(snap.launchPeakWarmMultiple, 1)} к ${snap.label.toLowerCase()}`;
+  document.getElementById('peak-hot-mult').textContent = `×${formatRuNumber(snap.launchPeakHotMultiple, 1)} к ${snap.label.toLowerCase()}`;
+
+  const trendContainer = document.getElementById('trend-chart');
+  trendContainer.innerHTML = renderTrendChartSvg(state.periodId);
+
+  trendContainer.querySelectorAll('.trend-group').forEach((group) => {
+    const period = group.getAttribute('data-period');
+    group.addEventListener('click', () => selectPeriod(period));
+    group.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectPeriod(period);
+      }
+    });
+  });
+
+  setActiveButtons('[data-period-btn]', 'data-period-btn', state.periodId);
+}
+
+function renderFunnelSection() {
+  const funnel = getFunnelMetrics(state.funnelType, state.periodId);
+  document.getElementById('funnel-ratio-pill').textContent =
+    `43% против 7% в полную оплату за 14 дней (×${formatRuNumber(funnel.hotVsWarmMultiple, 1)})`;
+  document.getElementById('funnel-sync-note').innerHTML =
+    `Расчёт дневного объёма синхронизирован с выбранным периодом: <strong>${funnel.periodLabel}</strong>`;
+  document.getElementById('funnel-bars').innerHTML = renderFunnelBarsHtml(funnel);
+
+  const summary = document.getElementById('funnel-summary');
+  if (funnel.type === 'hot') {
+    summary.innerHTML =
+      `<strong>Вывод по горячим заявкам (${funnel.periodLabel}):</strong> из <strong>${funnel.dailyEntry}</strong> горячих заявок в день до диалога доходят <strong>~${formatRuNumber(funnel.dailyDialogs, 1)}</strong>, до заказа <strong>~${formatRuNumber(funnel.dailyOrders, 1)}</strong> и до полной оплаты <strong>~${formatRuNumber(funnel.dailyPaid, 1)}</strong>. В 2-дневный пик (86 горячих/день) потеря скорости ответа стоит до <strong>~37 оплат в день</strong>.`;
+  } else {
+    summary.innerHTML =
+      `<strong>Вывод по тёплым контактам (${funnel.periodLabel}):</strong> из <strong>${funnel.dailyEntry}</strong> новых контактов в день диалог начинают <strong>~${formatRuNumber(funnel.dailyDialogs, 1)}</strong>, заказ оформляют <strong>~${formatRuNumber(funnel.dailyOrders, 1)}</strong>, полностью оплачивают <strong>~${formatRuNumber(funnel.dailyPaid, 1)}</strong>. Тёплая база требует системного дожима, но приоритет №1 по SLA — горячие заявки.`;
+  }
+
+  setActiveButtons('[data-funnel-btn]', 'data-funnel-btn', state.funnelType);
+}
+
+function renderStaffingSection() {
+  const sc = getShiftScenario(state.managersOnShift, state.scheduleId);
+
+  document.getElementById('scenario-managers').textContent = String(sc.managersOnShift);
+  document.getElementById('shift-slider').value = String(sc.managersOnShift);
+
+  const badge = document.getElementById('scenario-status-badge');
+  badge.textContent = sc.statusLabel;
+  badge.className = `status-badge status-badge--${sc.status}`;
+
+  document.getElementById('scenario-load-text').textContent =
+    `${formatRuNumber(sc.hoursPerManager, 1)} ч / смену (${sc.utilizationPct}%)`;
+
+  // Scale bar visually so 100% norm sits cleanly at 80% of track width (max 125% = 100% track)
+  const visualPct = Math.min(100, Math.round((sc.utilizationPct / 125) * 100));
+  const bar = document.getElementById('scenario-load-bar');
+  bar.style.width = `${visualPct}%`;
+  bar.className = `load-gauge-fill load-gauge-fill--${sc.status}`;
+
+  document.getElementById('scenario-hint').textContent = sc.statusHint;
+
+  const deltaSign = sc.capacityDeltaHours > 0 ? '+' : '';
+  document.getElementById('scenario-delta').textContent = `${deltaSign}${sc.capacityDeltaHours} ч`;
+  document.getElementById('scenario-capacity').textContent =
+    `Ёмкость: ${sc.dailyCapacityHours} ч при потребности 48 ч`;
+
+  document.getElementById('scenario-n-inline').textContent = String(sc.managersOnShift);
+  document.getElementById('scenario-schedule-inline').textContent = sc.scheduleId;
+  document.getElementById('scenario-roster').textContent = `${sc.scenarioBaseRoster} чел.`;
+  document.getElementById('scenario-roster-reserve').textContent =
+    `С резервом +20%: ${sc.scenarioReserveRoster} чел.`;
+
+  setActiveButtons('[data-schedule-btn]', 'data-schedule-btn', sc.scheduleId);
+  setActiveButtons('[data-preset-managers]', 'data-preset-managers', sc.managersOnShift);
+}
+
+function selectPeriod(periodId) {
+  state.periodId = periodId;
+  renderPeriodSection();
+  renderFunnelSection();
+}
+
+function selectFunnel(funnelType) {
+  state.funnelType = funnelType;
+  renderFunnelSection();
+}
+
+function setManagersOnShift(count) {
+  state.managersOnShift = Number(count);
+  renderStaffingSection();
+}
+
+function setSchedule(scheduleId) {
+  state.scheduleId = scheduleId;
+  renderStaffingSection();
+}
+
+function openModal(triggerEl) {
+  const modal = document.getElementById('recommendation-modal');
+  state.modalOpen = true;
+  state.lastModalTrigger = triggerEl || document.activeElement;
+  modal.hidden = false;
+  document.body.classList.add('modal-open');
+  document.getElementById('modal-close-btn').focus();
+}
+
+function closeModal() {
+  if (!state.modalOpen) return;
+  const modal = document.getElementById('recommendation-modal');
+  state.modalOpen = false;
+  modal.hidden = true;
+  document.body.classList.remove('modal-open');
+  if (state.lastModalTrigger && typeof state.lastModalTrigger.focus === 'function') {
+    state.lastModalTrigger.focus();
+  }
+}
+
+function init() {
+  // Static data-faithful 24h peak chart
+  document.getElementById('evening-chart').innerHTML = renderEveningPeakSvg();
+
+  // Interactive #1: Period switcher
+  document.querySelectorAll('[data-period-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => selectPeriod(btn.getAttribute('data-period-btn')));
+  });
+
+  // Interactive #2: Funnel switcher
+  document.querySelectorAll('[data-funnel-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => selectFunnel(btn.getAttribute('data-funnel-btn')));
+  });
+
+  // Interactive #3: Managers-on-shift slider, presets & schedule toggle
+  document.getElementById('shift-slider').addEventListener('input', (event) => {
+    setManagersOnShift(event.target.value);
+  });
+
+  document.querySelectorAll('[data-preset-managers]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setManagersOnShift(btn.getAttribute('data-preset-managers'));
+    });
+  });
+
+  document.querySelectorAll('[data-schedule-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => setSchedule(btn.getAttribute('data-schedule-btn')));
+  });
+
+  // Interactive #4: Show Recommendation modal
+  document.querySelectorAll('[data-open-recommendation]').forEach((btn) => {
+    btn.addEventListener('click', () => openModal(btn));
+  });
+
+  document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+  document.getElementById('modal-confirm-btn').addEventListener('click', closeModal);
+  document.getElementById('recommendation-modal').addEventListener('click', (event) => {
+    if (event.target.id === 'recommendation-modal') {
+      closeModal();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.modalOpen) {
+      closeModal();
+    }
+  });
+
+  // Initial render
+  renderPeriodSection();
+  renderFunnelSection();
+  renderStaffingSection();
+}
+
+init();

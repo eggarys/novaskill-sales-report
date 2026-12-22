@@ -1,0 +1,10 @@
+{
+  "name": "novaskill-sales-report",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NovaSkill interactive sales department executive landing report",
+  "scripts": {
+    "test": "node --test"
+  }
+}
